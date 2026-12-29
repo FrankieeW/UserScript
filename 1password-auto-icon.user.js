@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         1Password Auto Icon
 // @namespace    nono.frankie
-// @version      1.0.0
+// @version      1.1.0
 // @description  在 1Password 网页版编辑项目时，一键抓取网站图标并设为项目图标
 // @match        https://my.1password.com/*
 // @grant        GM_xmlhttpRequest
@@ -37,7 +37,7 @@
     el.textContent = logLines.join('\n');
     el.scrollTop = el.scrollHeight;
   }
-  log('脚本已加载 v1.0.0', location.href);
+  log('脚本已加载 v1.1.0', location.href);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function waitFor(fn, timeout = 5000, step = 100) {
@@ -152,9 +152,20 @@
     const old = btn.textContent;
     const deadline = Date.now() + 25000;
     try {
+      // 不在编辑页就自动点「编辑」进去
+      if (!document.querySelector('button[aria-label="更改此项目的自定义图标"]')) {
+        const editBtn = findButtonByText('编辑');
+        if (!editBtn) throw new Error('没找到编辑按钮，先打开一个项目');
+        log('自动进入编辑页');
+        realClick(editBtn);
+        const ok = await waitFor(
+          () => document.querySelector('button[aria-label="更改此项目的自定义图标"]'), 5000);
+        if (!ok) throw new Error('编辑页没加载出来');
+        await sleep(500);
+      }
       const origins = siteOrigins();
       log('网站列表:', origins.join(', ') || '无');
-      if (!origins.length) throw new Error('没找到网站字段，先进编辑页');
+      if (!origins.length) throw new Error('这个项目没有网站字段');
       btn.textContent = '抓图标中…';
       let blob = null;
       for (const origin of origins) {
