@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         1Password Auto Icon
 // @namespace    nono.frankie
-// @version      0.9.0
+// @version      1.0.0
 // @description  在 1Password 网页版编辑项目时，一键抓取网站图标并设为项目图标
 // @match        https://my.1password.com/*
 // @grant        GM_xmlhttpRequest
@@ -37,7 +37,7 @@
     el.textContent = logLines.join('\n');
     el.scrollTop = el.scrollHeight;
   }
-  log('脚本已加载 v0.9.0', location.href);
+  log('脚本已加载 v1.0.0', location.href);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function waitFor(fn, timeout = 5000, step = 100) {
@@ -332,7 +332,12 @@
     log('批量继续，已处理', st.done.length, '个');
     while (st && st.running) {
       const rows = itemList();
-      const next = rows.find((r) => !st.done.includes((r.textContent || '').trim().slice(0, 60)));
+      // 从当前选中的项目开始往下：先定位选中行，跳过它之前的
+      const selIdx = rows.findIndex((r) =>
+        r.getAttribute('aria-selected') === 'true' || r.classList.contains('selected'));
+      const pool = selIdx > 0 ? rows.slice(selIdx) : rows;
+      if (selIdx > 0) log('从选中项开始，跳过前面', selIdx, '个');
+      const next = pool.find((r) => !st.done.includes((r.textContent || '').trim().slice(0, 60)));
       if (!next) {
         log('列表里没有未处理的了，批量结束。共处理', st.done.length, '个');
         setBatch(null);
